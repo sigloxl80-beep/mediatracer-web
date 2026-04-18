@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% block title %}MediaTracer — Encuentra el origen de cualquier archivo{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero {
+  text-align: center;
+  padding: 4rem 0 3rem;
+}
+.hero-eyebrow {
+  font-size: 12px; letter-spacing: 0.12em; color: var(--accent);
+  text-transform: uppercase; font-weight: 500; margin-bottom: 1rem;
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 5vw, 3.8rem);
+  font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.03em; margin-bottom: 1rem;
+}
+.hero h1 em { color: var(--accent); font-style: normal; }
+.hero p { font-size: 16px; color: var(--muted); max-width: 500px; margin: 0 auto 2.5rem; }
+
+/* Upload card */
+.upload-card {
+  max-width: 640px; margin: 0 auto 3rem;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 16px; padding: 2rem;
+}
+.tabs {
+  display: flex; gap: 4px; margin-bottom: 1.5rem;
+  background: var(--bg3); border-radius: 10px; padding: 4px;
+}
+.tab {
+  flex: 1; padding: 8px; border-radius: 7px; border: none;
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  cursor: pointer; color: var(--muted); background: transparent;
+  transition: all .15s;
+}
+.tab.active { background: var(--bg2); color: var(--text); }
+
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed var(--border2); border-radius: 12px;
+  padding: 3rem 2rem; text-align: center;
+  cursor: pointer; transition: all .2s;
+  position: relative;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--accent); background: rgba(108,99,255,.05);
+}
+.drop-zone input[type=file] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; border: none; background: none;
+}
+.drop-zone-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  background: rgba(108,99,255,.15);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 1rem;
+}
+.drop-zone h3 { font-size: 15px; margin-bottom: 4px; }
+.drop-zone p { font-size: 13px; color: var(--muted); }
+.file-types {
+  display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap;
+}
+.file-type-tag {
+  font-size: 11px; padding: 3px 8px; border-radius: 6px;
+  background: var(--bg3); color: var(--muted); border: 1px solid var(--border);
+}
+.selected-file {
+  display: none; align-items: center; gap: 12px;
+  padding: 12px; background: rgba(108,99,255,.1);
+  border-radius: 9px; margin-top: 12px;
+}
+.selected-file.show { display: flex; }
+.selected-file span { font-size: 13px; color: var(--text); }
+
+/* Panel URL */
+.url-panel { display: none; }
+.url-panel.active { display: block; }
+.file-panel.active { display: block; }
+.file-panel { display: none; }
+
+/* Supported formats legend */
+.formats {
+  display: flex; gap: 1.5rem; justify-content: center;
+  flex-wrap: wrap; margin: 0 auto 3rem; max-width: 600px;
+}
+.format-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--muted);
+}
+.format-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+}
+
+/* Recent searches */
+.section-title {
+  font-family: var(--font-display); font-size: 1.1rem;
+  font-weight: 700; margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 10px;
+}
+.recent-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.recent-item:last-child { border-bottom: none; }
+.recent-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; font-size: 16px;
+}
+.recent-info { flex: 1; min-width: 0; }
+.recent-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.recent-count { font-size: 12px; color: var(--accent3); font-weight: 500; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <p class="hero-eyebrow">Búsqueda inversa multimedia</p>
+  <h1>Encuentra el <em>origen</em><br>de cualquier archivo</h1>
+  <p>Sube una imagen, audio o video y MediaTracer rastrea su fuente original en la web.</p>
+</div>
+
+<form method="post" action="{% url 'search:submit' %}" enctype="multipart/form-data" id="search-form">
+  {% csrf_token %}
+  <div class="upload-card">
+    <div class="tabs">
+      <button type="button" class="tab active" onclick="switchTab('file')">Subir archivo</button>
+      <button type="button" class="tab" onclick="switchTab('url')">Pegar URL</button>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="message error" style="margin-bottom:1rem;">{{ form.non_field_errors.0 }}</div>
+    {% endif %}
+
+    <!-- Panel de archivo -->
+    <div class="file-panel active" id="file-panel">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" name="file" id="file-input" accept="image/*,audio/*,video/*" onchange="onFileSelected(this)">
+        <div class="drop-zone-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6c63ff" stroke-width="1.8" stroke-linecap="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+          </svg>
+        </div>
+        <h3>Arrastra aquí o haz clic para seleccionar</h3>
+        <p>Máximo 50 MB por archivo</p>
+        <div class="file-types">
+          <span class="file-type-tag">JPG PNG GIF WEBP</span>
+          <span class="file-type-tag">MP3 WAV OGG FLAC</span>
+          <span class="file-type-tag">MP4 AVI MOV MKV</span>
+        </div>
+      </div>
+      <div class="selected-file" id="selected-file">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#00d4aa" stroke-width="1.8"><path d="M17 5L8 14l-5-5"/></svg>
+        <span id="selected-name">archivo.jpg</span>
+      </div>
+      {% if form.file.errors %}
+      <ul class="error-list">{% for e in form.file.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+
+    <!-- Panel de URL -->
+    <div class="url-panel" id="url-panel">
+      <div class="form-group">
+        <label for="source_url">URL directa del archivo</label>
+        <input type="url" name="source_url" id="source_url" placeholder="https://ejemplo.com/foto.jpg" value="{{ form.source_url.value|default:'' }}">
+        <p class="help-text">Enlace directo a la imagen, audio o video (no a una página web)</p>
+      </div>
+      {% if form.source_url.errors %}
+      <ul class="error-list">{% for e in form.source_url.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg" style="width:100%; justify-content:center; margin-top:1rem;">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="5"/><path d="M14 14l4 4"/></svg>
+      Buscar origen
+    </button>
+  </div>
+</form>
+
+<div class="formats">
+  <div class="format-item"><div class="format-dot" style="background:var(--accent)"></div>Imágenes (JPG, PNG, GIF, WEBP)</div>
+  <div class="format-item"><div class="format-dot" style="background:var(--accent3)"></div>Audio (MP3, WAV, FLAC, OGG)</div>
+  <div class="format-item"><div class="format-dot" style="background:var(--accent2)"></div>Video (MP4, AVI, MOV, MKV)</div>
+</div>
+
+{% if recent %}
+<div class="card" style="max-width:640px; margin:0 auto;">
+  <div class="section-title">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+    Búsquedas recientes
+  </div>
+  {% for mf in recent %}
+  <a href="{% url 'search:results' mf.pk %}" style="display:block;color:inherit;opacity:1;">
+    <div class="recent-item">
+      <div class="recent-icon" style="background:{% if mf.media_type == 'image' %}rgba(108,99,255,.15){% elif mf.media_type == 'audio' %}rgba(0,212,170,.15){% else %}rgba(255,107,157,.15){% endif %};">
+        {% if mf.media_type == 'image' %}🖼{% elif mf.media_type == 'audio' %}🎵{% else %}🎬{% endif %}
+      </div>
+      <div class="recent-info">
+        <div class="recent-name">{{ mf.original_filename|default:mf.source_url|default:"Sin nombre" }}</div>
+        <div class="recent-meta">{{ mf.created_at|date:"d M Y, H:i" }}</div>
+      </div>
+      <span class="recent-count">{{ mf.results_count }} resultados</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<script>
+let activeTab = 'file';
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.getElementById('file-panel').classList.toggle('active', tab === 'file');
+  document.getElementById('url-panel').classList.toggle('active', tab === 'url');
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (i===0&&tab==='file')||(i===1&&tab==='url')));
+  if (tab === 'file') document.querySelector('[name=source_url]').value = '';
+  else { const fi = document.querySelector('[name=file]'); if(fi) fi.value = ''; document.getElementById('selected-file').classList.remove('show'); }
+}
+
+function onFileSelected(input) {
+  const sf = document.getElementById('selected-file');
+  const sn = document.getElementById('selected-name');
+  if (input.files && input.files[0]) {
+    sn.textContent = input.files[0].name;
+    sf.classList.add('show');
+  } else {
+    sf.classList.remove('show');
+  }
+}
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); const fi = document.getElementById('file-input'); fi.files = e.dataTransfer.files; onFileSelected(fi); });
+</script>
+{% endblock %}

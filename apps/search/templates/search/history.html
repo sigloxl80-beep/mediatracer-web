@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block title %}Historial — MediaTracer{% endblock %}
+
+{% block extra_css %}
+<style>
+.page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:2rem; flex-wrap:wrap; gap:1rem; }
+.page-header h1 { font-family:var(--font-display); font-size:1.8rem; font-weight:800; }
+.filter-tabs { display:flex; gap:6px; }
+.filter-tab {
+  padding:6px 14px; border-radius:20px; font-size:13px; font-weight:500;
+  border:1px solid var(--border2); background:transparent; color:var(--muted);
+  cursor:pointer; text-decoration:none; transition:all .15s;
+}
+.filter-tab:hover,.filter-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); opacity:1; }
+
+.history-table { width:100%; border-collapse:collapse; }
+.history-table th {
+  text-align:left; font-size:11px; color:var(--muted); text-transform:uppercase;
+  letter-spacing:.06em; padding:0 1rem 12px; border-bottom:1px solid var(--border);
+}
+.history-table td { padding:14px 1rem; border-bottom:1px solid var(--border); vertical-align:middle; }
+.history-table tr:last-child td { border-bottom:none; }
+.history-table tr:hover td { background:rgba(255,255,255,.02); }
+
+.file-icon {
+  width:36px; height:36px; border-radius:8px;
+  display:inline-flex; align-items:center; justify-content:center; font-size:18px;
+  flex-shrink:0;
+}
+.file-cell { display:flex; align-items:center; gap:10px; }
+.file-name { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:280px; }
+.file-url { font-size:11px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:280px; }
+
+.results-count { font-size:13px; font-weight:500; color:var(--accent3); }
+.no-results-count { font-size:13px; color:var(--muted); }
+
+.actions-cell { display:flex; gap:6px; align-items:center; }
+.btn-icon {
+  width:32px; height:32px; border-radius:7px; border:1px solid var(--border2);
+  background:transparent; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  color:var(--muted); transition:all .15s; text-decoration:none;
+}
+.btn-icon:hover { background:var(--bg3); color:var(--text); opacity:1; }
+.btn-icon.del:hover { background:rgba(255,80,80,.1); color:#ff5050; border-color:rgba(255,80,80,.3); }
+
+/* Pagination */
+.pagination { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:2rem; }
+.page-btn {
+  width:36px; height:36px; border-radius:8px; border:1px solid var(--border2);
+  background:transparent; color:var(--text); font-size:13px; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; text-decoration:none;
+  transition:all .15s;
+}
+.page-btn:hover { background:var(--bg3); opacity:1; }
+.page-btn.current { background:var(--accent); border-color:var(--accent); color:#fff; }
+.page-btn.disabled { opacity:.3; pointer-events:none; }
+
+/* Empty */
+.empty-state { text-align:center; padding:4rem 2rem; }
+.empty-icon { font-size:3rem; margin-bottom:1rem; }
+.empty-state h2 { font-family:var(--font-display); font-size:1.3rem; margin-bottom:.5rem; }
+.empty-state p { color:var(--muted); font-size:14px; }
+
+/* Modal */
+.modal-overlay {
+  display:none; position:fixed; inset:0; z-index:200;
+  background:rgba(0,0,0,.7); align-items:center; justify-content:center;
+}
+.modal-overlay.show { display:flex; }
+.modal {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:16px;
+  padding:2rem; max-width:380px; width:90%;
+}
+.modal h3 { font-family:var(--font-display); font-size:1.1rem; margin-bottom:.5rem; }
+.modal p { color:var(--muted); font-size:14px; margin-bottom:1.5rem; }
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Historial</h1>
+  <div class="filter-tabs">
+    <a href="{% url 'search:history' %}" class="filter-tab {% if not media_filter %}active{% endif %}">Todos</a>
+    <a href="?type=image" class="filter-tab {% if media_filter == 'image' %}active{% endif %}">Imágenes</a>
+    <a href="?type=audio" class="filter-tab {% if media_filter == 'audio' %}active{% endif %}">Audio</a>
+    <a href="?type=video" class="filter-tab {% if media_filter == 'video' %}active{% endif %}">Video</a>
+  </div>
+</div>
+
+{% if page_obj.object_list %}
+<div class="card" style="padding:0; overflow:hidden;">
+  <table class="history-table">
+    <thead>
+      <tr>
+        <th>Archivo</th>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>Resultados</th>
+        <th>Fecha</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for mf in page_obj %}
+      <tr>
+        <td>
+          <div class="file-cell">
+            <div class="file-icon" style="background:{% if mf.media_type == 'image' %}rgba(108,99,255,.15){% elif mf.media_type == 'audio' %}rgba(0,212,170,.15){% else %}rgba(255,107,157,.15){% endif %};">
+              {% if mf.media_type == 'image' %}🖼{% elif mf.media_type == 'audio' %}🎵{% else %}🎬{% endif %}
+            </div>
+            <div>
+              <div class="file-name">{{ mf.original_filename|default:"Sin nombre" }}</div>
+              {% if mf.source_url %}<div class="file-url">{{ mf.source_url }}</div>{% endif %}
+            </div>
+          </div>
+        </td>
+        <td><span class="badge badge-{{ mf.media_type }}">{{ mf.get_media_type_display }}</span></td>
+        <td><span class="badge badge-{{ mf.status }}">{{ mf.get_status_display }}</span></td>
+        <td>
+          {% if mf.results_count > 0 %}
+            <span class="results-count">{{ mf.results_count }} encontrado{{ mf.results_count|pluralize:"s" }}</span>
+          {% else %}
+            <span class="no-results-count">Sin resultados</span>
+          {% endif %}
+        </td>
+        <td style="font-size:13px; color:var(--muted);">{{ mf.created_at|date:"d M Y" }}<br><span style="font-size:11px;">{{ mf.created_at|date:"H:i" }}</span></td>
+        <td>
+          <div class="actions-cell">
+            <a href="{% url 'search:results' mf.pk %}" class="btn-icon" title="Ver resultados">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M10 10l3 3"/></svg>
+            </a>
+            <button class="btn-icon del" title="Eliminar" onclick="openDeleteModal('{{ mf.pk }}', '{{ mf.original_filename|default:'este archivo'|escapejs }}')">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3h8M5 3V2h4v1M4 3l.5 9h5L10 3"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+  {% if page_obj.has_previous %}
+  <a href="?page={{ page_obj.previous_page_number }}{% if media_filter %}&type={{ media_filter }}{% endif %}" class="page-btn">‹</a>
+  {% else %}
+  <span class="page-btn disabled">‹</span>
+  {% endif %}
+
+  {% for num in page_obj.paginator.page_range %}
+    {% if page_obj.number == num %}
+      <span class="page-btn current">{{ num }}</span>
+    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+      <a href="?page={{ num }}{% if media_filter %}&type={{ media_filter }}{% endif %}" class="page-btn">{{ num }}</a>
+    {% endif %}
+  {% endfor %}
+
+  {% if page_obj.has_next %}
+  <a href="?page={{ page_obj.next_page_number }}{% if media_filter %}&type={{ media_filter }}{% endif %}" class="page-btn">›</a>
+  {% else %}
+  <span class="page-btn disabled">›</span>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">📂</div>
+  <h2>Historial vacío</h2>
+  <p>Todavía no has realizado ninguna búsqueda{% if media_filter %} de tipo {{ media_filter }}{% endif %}.</p>
+  <a href="{% url 'search:home' %}" class="btn btn-primary" style="margin-top:1.5rem;">Hacer primera búsqueda</a>
+</div>
+{% endif %}
+
+<!-- Modal eliminar -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <h3>Eliminar búsqueda</h3>
+    <p>¿Seguro que deseas eliminar "<span id="delete-filename"></span>"? Esta acción no se puede deshacer.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancelar</button>
+      <form id="delete-form" method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Eliminar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function openDeleteModal(pk, name) {
+  document.getElementById('delete-filename').textContent = name;
+  document.getElementById('delete-form').action = '/historial/' + pk + '/eliminar/';
+  document.getElementById('delete-modal').classList.add('show');
+}
+function closeDeleteModal() {
+  document.getElementById('delete-modal').classList.remove('show');
+}
+document.getElementById('delete-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteModal();
+});
+</script>
+{% endblock %}

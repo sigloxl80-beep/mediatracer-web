@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Resultados — MediaTracer{% endblock %}
+
+{% block extra_css %}
+<style>
+.results-header { margin-bottom: 2rem; }
+.results-header h1 { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; margin-bottom: .5rem; }
+.file-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.result-grid { display: grid; gap: 1rem; }
+.result-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.25rem;
+  display: flex; gap: 1rem; align-items: flex-start;
+  transition: border-color .15s;
+}
+.result-card:hover { border-color: var(--border2); }
+.result-thumb {
+  width: 56px; height: 56px; border-radius: 8px;
+  background: var(--bg3); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; overflow: hidden;
+}
+.result-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.result-info { flex: 1; min-width: 0; }
+.result-source { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.result-title { font-size: 14px; font-weight: 500; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-url { font-size: 12px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.result-actions { display: flex; gap: 8px; margin-top: 10px; }
+.score-bar-wrap { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.score-bar-bg { flex: 1; height: 4px; background: var(--bg3); border-radius: 2px; max-width: 120px; }
+.score-bar-fill { height: 100%; border-radius: 2px; background: var(--accent3); }
+.score-val { font-size: 12px; color: var(--muted); min-width: 36px; }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 4rem 2rem; }
+.empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+.empty-state h2 { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: .5rem; }
+.empty-state p { color: var(--muted); font-size: 14px; }
+
+/* Status badge */
+.status-processing {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,183,0,.1); border: 1px solid rgba(255,183,0,.2);
+  border-radius: 9px; padding: 12px 16px; margin-bottom: 1.5rem;
+  font-size: 14px; color: #ffb700;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { animation: spin 1s linear infinite; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="results-header">
+  <a href="{% url 'search:home' %}" style="font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:6px; margin-bottom:1rem; opacity:1;">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 1L1 7l8 6"/></svg>
+    Nueva búsqueda
+  </a>
+  <h1>
+    {% if results %}{{ results.count }} resultado{{ results.count|pluralize:"s" }} encontrado{{ results.count|pluralize:"s" }}{% else %}Sin resultados{% endif %}
+  </h1>
+  <div class="file-meta">
+    <span class="badge badge-{{ media_file.media_type }}">{{ media_file.get_media_type_display }}</span>
+    <span>{{ media_file.original_filename|default:media_file.source_url|default:"Archivo sin nombre" }}</span>
+    <span>·</span>
+    <span>{{ media_file.created_at|date:"d M Y, H:i" }}</span>
+    {% if media_file.file_size %}<span>· {{ media_file.file_size|filesizeformat }}</span>{% endif %}
+  </div>
+</div>
+
+{% if media_file.status == 'processing' %}
+<div class="status-processing">
+  <svg class="spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+  Procesando archivo... La página se actualizará automáticamente.
+</div>
+{% elif media_file.status == 'error' %}
+<div class="message error">Error durante la búsqueda: {{ media_file.error_message }}</div>
+{% endif %}
+
+{% if results %}
+<div class="result-grid">
+  {% for result in results %}
+  <div class="result-card">
+    <div class="result-thumb">
+      {% if result.thumbnail_url %}
+        <img src="{{ result.thumbnail_url }}" alt="" loading="lazy" onerror="this.style.display='none'">
+      {% else %}
+        {% if media_file.media_type == 'image' %}🖼{% elif media_file.media_type == 'audio' %}🎵{% else %}🎬{% endif %}
+      {% endif %}
+    </div>
+    <div class="result-info">
+      <div class="result-source">{{ result.source_name }}</div>
+      <div class="result-title">{{ result.title|default:result.original_url }}</div>
+      <div class="result-url">{{ result.original_url }}</div>
+      {% if result.description %}<div class="result-desc">{{ result.description }}</div>{% endif %}
+      <div class="score-bar-wrap">
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:{{ result.score_percent }}%"></div></div>
+        <span class="score-val">{{ result.score_percent }}%</span>
+        <span class="badge badge-{{ result.confidence }}">{{ result.get_confidence_display }}</span>
+      </div>
+      <div class="result-actions">
+        <a href="{{ result.original_url }}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:6px 12px; font-size:12px;">
+          <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 1h3v3M6 8l7-7M5 2H2v10h10V9"/></svg>
+          Abrir enlace
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">🔍</div>
+  <h2>No se encontraron resultados</h2>
+  <p>No hallamos el origen de este archivo. Puede que sea contenido original<br>o que las APIs no tengan datos sobre él.</p>
+  <a href="{% url 'search:home' %}" class="btn btn-primary" style="margin-top:1.5rem;">Intentar con otro archivo</a>
+</div>
+{% endif %}
+
+{% if media_file.status == 'processing' %}
+<script>
+setTimeout(() => { location.reload(); }, 3000);
+</script>
+{% endif %}
+{% endblock %}

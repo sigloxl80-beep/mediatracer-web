@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Iniciar sesión — MediaTracer{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-wrap {
+  min-height: calc(100vh - 60px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 2rem 1rem;
+  margin-top: -2.5rem;
+}
+.auth-card {
+  width: 100%; max-width: 420px;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 18px; padding: 2.5rem;
+}
+.auth-logo {
+  text-align: center; margin-bottom: 2rem;
+}
+.auth-logo svg { margin-bottom: .75rem; }
+.auth-logo h1 {
+  font-family: var(--font-display); font-size: 1.5rem;
+  font-weight: 800; letter-spacing: -.03em;
+}
+.auth-logo h1 span { color: var(--accent); }
+.auth-logo p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.auth-footer { text-align: center; font-size: 13px; color: var(--muted); margin-top: 1.5rem; }
+.auth-footer a { color: var(--accent); }
+.divider-text {
+  text-align: center; position: relative; margin: 1.5rem 0;
+  font-size: 12px; color: var(--muted);
+}
+.divider-text::before, .divider-text::after {
+  content: ''; position: absolute; top: 50%;
+  width: calc(50% - 24px); height: 1px; background: var(--border);
+}
+.divider-text::before { left: 0; }
+.divider-text::after { right: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <circle cx="17" cy="17" r="11" stroke="#6c63ff" stroke-width="2.5"/>
+        <path d="M25 25L35 35" stroke="#6c63ff" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="17" cy="17" r="5" fill="#6c63ff" opacity=".3"/>
+      </svg>
+      <h1>Media<span>Tracer</span></h1>
+      <p>Encuentra el origen de cualquier archivo</p>
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="message error">{{ form.non_field_errors.0 }}</div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="id_username">Usuario</label>
+        <input type="text" name="username" id="id_username" placeholder="tu_usuario" autofocus
+          value="{{ form.username.value|default:'' }}">
+        {% if form.username.errors %}<ul class="error-list">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label for="id_password">Contraseña</label>
+        <input type="password" name="password" id="id_password" placeholder="••••••••">
+        {% if form.password.errors %}<ul class="error-list">{% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%; justify-content:center;">
+        Iniciar sesión
+      </button>
+    </form>
+
+    <div class="divider-text">o</div>
+    <div class="auth-footer">
+      ¿No tienes cuenta? <a href="{% url 'users:register' %}">Regístrate gratis</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

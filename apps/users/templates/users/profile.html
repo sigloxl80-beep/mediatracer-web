@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Perfil — MediaTracer{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-header {
+  display: flex; align-items: center; gap: 1.5rem;
+  margin-bottom: 2.5rem; flex-wrap: wrap;
+}
+.avatar {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display); font-size: 1.6rem; font-weight: 800;
+  color: #fff; flex-shrink: 0;
+}
+.profile-info h1 { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; }
+.profile-info p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+.section-title { font-family: var(--font-display); font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-header">
+  <div class="avatar">{{ user.username|first|upper }}</div>
+  <div class="profile-info">
+    <h1>{{ user.username }}</h1>
+    <p>{{ user.email }} · Miembro desde {{ user.date_joined|date:"M Y" }}</p>
+  </div>
+</div>
+
+<div class="section-title">Estadísticas de uso</div>
+<div class="grid-4" style="margin-bottom:2.5rem;">
+  <div class="stat-card">
+    <div class="label">Total búsquedas</div>
+    <div class="value">{{ stats.total }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Imágenes</div>
+    <div class="value" style="color:var(--accent);">{{ stats.images }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Audios</div>
+    <div class="value" style="color:var(--accent3);">{{ stats.audios }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Videos</div>
+    <div class="value" style="color:var(--accent2);">{{ stats.videos }}</div>
+  </div>
+</div>
+
+<div class="section-title">Acciones</div>
+<div style="display:flex; gap:1rem; flex-wrap:wrap;">
+  <a href="{% url 'search:home' %}" class="btn btn-primary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>
+    Nueva búsqueda
+  </a>
+  <a href="{% url 'search:history' %}" class="btn btn-secondary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+    Ver historial
+  </a>
+  <a href="{% url 'users:logout' %}" class="btn btn-secondary">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3h4v10h-4M7 10l-4-4 4-4M3 6h8"/></svg>
+    Cerrar sesión
+  </a>
+</div>
+{% endblock %}

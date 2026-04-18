@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Registro — MediaTracer{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-wrap {
+  min-height: calc(100vh - 60px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 2rem 1rem; margin-top: -2.5rem;
+}
+.auth-card {
+  width: 100%; max-width: 440px;
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: 18px; padding: 2.5rem;
+}
+.auth-logo { text-align: center; margin-bottom: 2rem; }
+.auth-logo svg { margin-bottom: .75rem; }
+.auth-logo h1 { font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; }
+.auth-logo h1 span { color: var(--accent); }
+.auth-logo p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.auth-footer { text-align: center; font-size: 13px; color: var(--muted); margin-top: 1.5rem; }
+.auth-footer a { color: var(--accent); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+        <circle cx="17" cy="17" r="11" stroke="#6c63ff" stroke-width="2.5"/>
+        <path d="M25 25L35 35" stroke="#6c63ff" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="17" cy="17" r="5" fill="#6c63ff" opacity=".3"/>
+      </svg>
+      <h1>Crear cuenta en<br>Media<span>Tracer</span></h1>
+      <p>Gratis. Sin tarjeta de crédito.</p>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group">
+        <label for="id_username">Nombre de usuario</label>
+        <input type="text" name="username" id="id_username" placeholder="mi_usuario" autofocus
+          value="{{ form.username.value|default:'' }}">
+        {% if form.username.errors %}<ul class="error-list">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="form-group">
+        <label for="id_email">Correo electrónico</label>
+        <input type="email" name="email" id="id_email" placeholder="correo@ejemplo.com"
+          value="{{ form.email.value|default:'' }}">
+        {% if form.email.errors %}<ul class="error-list">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="id_password1">Contraseña</label>
+          <input type="password" name="password1" id="id_password1" placeholder="••••••••">
+          {% if form.password1.errors %}<ul class="error-list">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="form-group">
+          <label for="id_password2">Confirmar</label>
+          <input type="password" name="password2" id="id_password2" placeholder="••••••••">
+          {% if form.password2.errors %}<ul class="error-list">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </div>
+      <p class="help-text" style="margin-bottom:1rem;">Mínimo 8 caracteres. No puede ser similar al usuario.</p>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%; justify-content:center;">
+        Crear cuenta
+      </button>
+    </form>
+
+    <div class="auth-footer" style="margin-top:1.5rem;">
+      ¿Ya tienes cuenta? <a href="{% url 'users:login' %}">Iniciar sesión</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
